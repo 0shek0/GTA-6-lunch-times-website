@@ -84,6 +84,30 @@ h1 span { color: var(--ink); font-weight: 500; }
 .meta-label { font-size: 11px; color: var(--ink-soft); }
 .meta-value { font-size: 13px; font-weight: 600; }
 
+/* Sits just under the top bar until the first country is shown. */
+.tap-hint {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 14px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  font-size: 12px;
+  font-weight: 500;
+  transform: translateX(-50%);
+  transition: opacity 0.3s, visibility 0.3s;
+  animation: hint-in 0.4s ease-out;
+}
+.tap-hint.done { opacity: 0; visibility: hidden; }
+
+@keyframes hint-in {
+  from { opacity: 0; }
+}
+
 /* ---------- Tooltip ---------- */
 .tooltip {
   position: absolute;
@@ -126,7 +150,7 @@ h1 span { color: var(--ink); font-weight: 500; }
 #board {
   position: absolute;
   right: 16px;
-  bottom: 16px;
+  bottom: 34px;
   z-index: 6;
   width: max-content;
   max-width: calc(100vw - 32px);
@@ -168,7 +192,7 @@ h1 span { color: var(--ink); font-weight: 500; }
   to { opacity: 0; transform: translateX(28px) scale(0.98); }
 }
 
-.board-scroll { max-height: calc(100vh - 190px); overflow-y: auto; }
+.board-scroll { max-height: calc(100vh - 208px); overflow-y: auto; }
 
 #board table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 #board th {
@@ -191,7 +215,7 @@ h1 span { color: var(--ink); font-weight: 500; }
 #controls {
   position: absolute;
   left: 16px;
-  bottom: 16px;
+  bottom: 34px;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -222,6 +246,24 @@ h1 span { color: var(--ink); font-weight: 500; }
 .legend-bar { width: 110px; height: 6px; border-radius: 3px; }
 .hint { font-size: 11px; color: var(--ink-soft); }
 
+/* ---------- Unofficial notice ---------- */
+.notice {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 2px 8px;
+  background: var(--panel);
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--ink-soft);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
 /* ---------- Narrower screens ---------- */
 @media (max-width: 759px) {
   #hud { padding: 10px 16px; }
@@ -230,8 +272,9 @@ h1 span { color: var(--ink); font-weight: 500; }
   .hud-logo { height: 30px; }
   .hint { display: none; }
   .legend-bar { width: 84px; }
-  #controls { max-width: calc(100vw - 32px); bottom: 66px; }
+  #controls { max-width: calc(100vw - 32px); bottom: 84px; }
   #board { left: 16px; width: auto; }
+  .notice { font-size: 10px; }
   #board th, #board td { padding-left: 4px; padding-right: 4px; }
   .board-panel { left: 0; width: auto; }
   .board-scroll { max-height: 48vh; }

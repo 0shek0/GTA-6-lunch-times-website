@@ -8,6 +8,7 @@ const CONFIG = window.GTA6;
 
 const wrap = document.getElementById("map-wrap");
 const tooltip = document.getElementById("tooltip");
+const tapHint = document.getElementById("tap-hint");
 
 export function renderHud() {
   const you = zoneLaunch(viewerZone);
@@ -16,6 +17,7 @@ export function renderHud() {
   document.getElementById("your-gap").textContent = formatGap(you.behind);
   document.getElementById("your-gap-label").textContent = `You · ${formatOffset(you.offset)}`;
   document.querySelector(".legend-bar").style.background = `linear-gradient(90deg, ${RAMP.join(", ")})`;
+  tapHint.textContent = `${matchMedia("(hover: hover)").matches ? "Hover over" : "Tap"} a country to see its launch time`;
 }
 
 export function renderBoard() {
@@ -88,6 +90,7 @@ export function showCountry(name, x, y) {
   }
   if (name !== shownCountry) {
     shownCountry = name;
+    tapHint.classList.add("done"); // the visitor has found how it works
     renderTooltip(countryLaunch(name));
     tooltip.hidden = false;
     tipWidth = tooltip.offsetWidth;
