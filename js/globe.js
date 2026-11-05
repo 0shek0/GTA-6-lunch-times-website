@@ -11,6 +11,7 @@ const INERTIA_DECAY = 3.2;   // higher stops a flick sooner
 const MAX_FLICK_SPEED = 4;   // radians per second
 const SPIN_SPEED = 0.05;     // idle rotation in radians per second, until first interaction
 const LAYOUT_RATE = 7;       // how quickly the globe glides when the free space changes
+const FOCUS_RATE = 3;        // how quickly the globe turns to a searched country
 const WATER_FRAME_MS = 33;   // water redraw interval while otherwise idle; 30fps saves power
 
 // Cursor swivel in radians. Set to 0 for no cursor-follow.
@@ -308,6 +309,7 @@ export function createGlobe({ canvas, startLon = 0, startLat = 0.3, onPointer })
   let dirty = true;
   let lastInput = -Infinity;
   let pendingTexture = null;
+  let focus = null; // the country picked in the search bar, until the next input
 
   const focalFor = (logZoom) => baseRadius * Math.exp(logZoom) * Math.sqrt(DIST * DIST - 1);
   const radiusPx = () => baseRadius * Math.exp(view.logZoom);
@@ -387,6 +389,17 @@ export function createGlobe({ canvas, startLon = 0, startLat = 0.3, onPointer })
     return pick.ids[row * pick.width + col];
   }
 
+  // Screen position of a place on the globe, or null on the far side.
+  function screenPoint(lon, lat) {
+    const wx = Math.cos(lat) * Math.sin(lon), wy = Math.sin(lat), wz = Math.cos(lat) * Math.cos(lon);
+    const px = rotation[0] * wx + rotation[1] * wy + rotation[2] * wz;
+    const py = rotation[3] * wx + rotation[4] * wy + rotation[5] * wz;
+    const pz = rotation[6] * wx + rotation[7] * wy + rotation[8] * wz;
+    if (pz < 1 / DIST) return null;
+    const focal = focalFor(view.logZoom);
+    return { x: centerX + (focal * px) / (DIST - pz), y: centerY - (focal * py) / (DIST - pz) };
+  }
+
   function setHover(id) {
     if (id === hover.idA) return;
     if (hover.idA) {
@@ -407,9 +420,17 @@ export function createGlobe({ canvas, startLon = 0, startLat = 0.3, onPointer })
   let pressY = 0;
   let lastDragTime = 0;
 
+  function clearFocus() {
+    if (!focus) return;
+    focus = null;
+    setHover(0);
+    onPointer(0, 0, 0);
+  }
+
   function noteInput() {
     spinning = false;
     lastInput = performance.now();
+    clearFocus();
   }
 
   function zoomAt(factor, x, y) {
@@ -475,6 +496,8 @@ export function createGlobe({ canvas, startLon = 0, startLat = 0.3, onPointer })
 
     if (!pointers.has(event.pointerId)) {
       if (event.pointerType !== "mouse") return;
+      // Browsers also send a still event when a closing menu uncovers the cursor.
+      if (event.movementX || event.movementY) clearFocus();
       Object.assign(mouse, { x: point.x, y: point.y, inside: true, moved: true });
       spinning = false;
       target.swivelX = (point.x / cssWidth) * 2 - 1;
@@ -536,6 +559,7 @@ export function createGlobe({ canvas, startLon = 0, startLat = 0.3, onPointer })
     mouse.inside = false;
     target.swivelX = 0;
     target.swivelY = 0;
+    if (focus) return;
     setHover(0);
     onPointer(0, 0, 0);
   });
@@ -582,6 +606,7 @@ export function createGlobe({ canvas, startLon = 0, startLat = 0.3, onPointer })
     const dt = Math.min(rawDt, 0.05);
     lastFrame = now;
     const k = 1 - Math.exp(-dt * EASE_RATE);
+    const cameraK = focus ? 1 - Math.exp(-dt * FOCUS_RATE) : k;
     const swivelK = 1 - Math.exp(-dt * SWIVEL_RATE);
 
     if (spinning) {
@@ -604,11 +629,11 @@ export function createGlobe({ canvas, startLon = 0, startLat = 0.3, onPointer })
 
     const lonGap = wrapAngle(target.lon - view.lon);
     if (Math.abs(lonGap) > 1e-5) {
-      view.lon = wrapAngle(view.lon + lonGap * k);
+      view.lon = wrapAngle(view.lon + lonGap * cameraK);
       dirty = true;
     }
-    view.lat = ease(view.lat, target.lat, k, 1e-5);
-    view.logZoom = ease(view.logZoom, target.logZoom, k, 1e-4);
+    view.lat = ease(view.lat, target.lat, cameraK, 1e-5);
+    view.logZoom = ease(view.logZoom, target.logZoom, cameraK, 1e-4);
     view.swivelX = ease(view.swivelX, target.swivelX, swivelK, 1e-3);
     view.swivelY = ease(view.swivelY, target.swivelY, swivelK, 1e-3);
     landMix = ease(landMix, landTarget, k, 1e-3);
@@ -625,7 +650,13 @@ export function createGlobe({ canvas, startLon = 0, startLat = 0.3, onPointer })
     const moved = dirty;
     if (moved) updateRotation();
 
-    if (mouse.inside && !pointers.size && (mouse.moved || moved)) {
+    if (focus) {
+      if (moved) {
+        const point = screenPoint(focus.lon, focus.lat);
+        if (point) onPointer(focus.id, point.x, point.y);
+        else onPointer(0, 0, 0);
+      }
+    } else if (mouse.inside && !pointers.size && (mouse.moved || moved)) {
       const id = idAt(mouse.x, mouse.y);
       setHover(id);
       onPointer(id, mouse.x, mouse.y);
@@ -688,6 +719,18 @@ export function createGlobe({ canvas, startLon = 0, startLat = 0.3, onPointer })
         if (pendingTexture) pendingTexture.close();
         pendingTexture = bitmap;
       }
+    },
+    // Turns to a country and keeps it highlighted, with its tooltip, until the next input.
+    focusCountry(id, { lon, lat, zoom }) {
+      noteInput();
+      velocity.lon = 0;
+      velocity.lat = 0;
+      target.lon = lon;
+      target.lat = clamp(lat, -MAX_LAT, MAX_LAT);
+      target.logZoom = Math.log(zoom);
+      focus = { id, lon, lat };
+      setHover(id);
+      dirty = true;
     },
     reset() {
       noteInput();

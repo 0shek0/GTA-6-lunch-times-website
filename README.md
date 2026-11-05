@@ -9,6 +9,7 @@ region, and countries are coloured by launch order.
 - **Hover** (or tap on a phone) a country for its launch time, the same moment on your
   clock, and the gap behind New Zealand. Multi-zone countries list every zone.
 - **Drag** to spin, and **scroll or pinch** to zoom toward the cursor.
+- **Search** (top bar) for a country, and the globe turns to it and shows its launch time.
 - **Global launch times** (bottom right) lists PST, EST, GMT, JST and more on your clock.
   Rows are set by `boardZones` in `js/timezones.js`.
 
@@ -47,6 +48,7 @@ git push
 | `js/timezones.js` | **Edit this:** release date, reference region, board rows, country zones |
 | `js/launch.js` | Launch-time maths, colours and date formatting (no DOM, also runs in the worker) |
 | `js/ui.js` | Top bar, board and tooltip |
+| `js/search.js` | Country search bar and its alternative names |
 | `css/styles.css` | Styling |
 | `index.html`, `js/globe-main.js` | The page and its startup |
 | `js/globe.js` | Globe renderer, camera, input and picking |
@@ -93,6 +95,9 @@ every time on the site.
 - **Kiribati is ahead of New Zealand.** Kiritimati (UTC+14) reaches midnight an hour
   earlier, and the tooltip says so, although the top bar names New Zealand as first.
   New Zealand's Chatham Islands (UTC+13:45) are also earlier and are not listed.
+- **Kiribati and Micronesia are shown with dots.** Their islands are too small to see or
+  hover, so each island group or state has a dot much larger than the real land.
+- **Tuvalu is missing.** It isn't in the 1:50m map data, so it can't be shown or searched.
 - **Disputed territories** follow the dataset's naming and borders.
 - **The midnight rollout is an assumption in the data model.** Check it against
   Rockstar's final announcement, because a simultaneous global unlock would need a
@@ -104,6 +109,8 @@ every time on the site.
 | --- | --- |
 | Zoom limits, swivel, idle spin, flick decay, menu glide speed | Constants at the top of `js/globe.js` |
 | Water colours, depth lines, caustics and glints | `SHALLOW_WATER`, `MID_WATER`, `DEEP_WATER` and `waterAt` in the shader in `js/globe.js` |
+| Search glide speed | `FOCUS_RATE` in `js/globe.js` |
+| Search zoom, and dots for very small countries | `FOCUS_*`, `ISLAND_MARKERS` and `MARKER_RADIUS_DEGREES` in `js/globe-worker.js` |
 | Ripple detail and shallow-water reach | `RIPPLE_*` and `DEPTH_RANGE_DEGREES` in `js/globe-worker.js` |
 | Sunset sky, clouds and glow | `SKY_*`, `CLOUD`, `GLOW` and `skyAt` in the shader in `js/globe.js` |
 | Lighting | `LIGHT` and `HALF_VECTOR` in the shader in `js/globe.js` |

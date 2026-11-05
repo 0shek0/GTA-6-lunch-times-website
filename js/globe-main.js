@@ -1,5 +1,6 @@
 /* Globe page: starts the renderer, then feeds it what the worker builds. */
 import { createGlobe } from "./globe.js";
+import { createSearch } from "./search.js";
 import { renderHud, renderBoard, showCountry } from "./ui.js";
 
 const status = document.getElementById("status");
@@ -59,6 +60,7 @@ try {
   renderBoard();
 
   let names = [];
+  let places = [];
   const globe = createGlobe({
     canvas: document.getElementById("map"),
     startLon: (-new Date().getTimezoneOffset() / 60) * 15 * (Math.PI / 180), // start over the viewer's side of the world
@@ -68,6 +70,10 @@ try {
   globe.setInsets(globeInsets(false));
   connectMenu(globe);
   document.getElementById("btn-reset").addEventListener("click", () => globe.reset());
+  const search = createSearch((name) => {
+    const index = names.indexOf(name);
+    globe.focusCountry(index + 1, places[index]);
+  });
   performance.mark("globe-ready");
 
   const worker = new Worker(new URL(`./globe-worker.js?full=${fullTextureWidth(globe.maxTextureSize)}`, import.meta.url), { type: "module" });
@@ -82,6 +88,8 @@ try {
       performance.mark("globe-ripples");
     } else if (data.type === "ids") {
       names = data.names;
+      places = data.places;
+      search.setCountries(names);
       globe.setIds(data.ids, data.width, data.height);
       globe.setDepth(data.depth, data.depthWidth, data.depthHeight);
       performance.mark("globe-ids");

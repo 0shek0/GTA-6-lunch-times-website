@@ -2,7 +2,7 @@
  * dragged from its first frame: fetches the map, draws the colour textures and
  * builds the lookup that turns a point on the globe into a country.
  */
-import { geoArea, geoEquirectangular, geoPath } from "https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/+esm";
+import { geoArea, geoBounds, geoCentroid, geoCircle, geoEquirectangular, geoPath } from "https://cdn.jsdelivr.net/npm/d3-geo@3.1.1/+esm";
 import { feature, mesh } from "https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/+esm";
 
 const WORLD_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json";
@@ -15,6 +15,16 @@ const SMALL_ISLAND_DEGREES = 6;   // small islands only lighten water this deep,
 const RIPPLE_SIZE = 48;
 const RIPPLE_WAVES = 32;
 const FULL_WIDTH = Number(new URL(self.location.href).searchParams.get("full")) || 4096;
+
+// Dots for countries whose real islands are too small to see or hover, as [longitude, latitude].
+const ISLAND_MARKERS = {
+  Kiribati: [[173, 1.4], [-171.7, -2.8], [-157.4, 1.9]], // Tarawa, Kanton, Kiritimati
+  Micronesia: [[138.1, 9.5], [151.7, 7.4], [158.2, 6.9], [163, 5.3]] // Yap, Chuuk, Pohnpei, Kosrae
+};
+const MARKER_RADIUS_DEGREES = 0.7;
+
+const FOCUS_FILL = 0.55;     // how much of the globe's radius a searched country spans
+const FOCUS_MAX_ZOOM = 6;    // keeps some surroundings in view around small countries
 
 const NO_DATA_COLOR = "#f6efea"; // Antarctica, which has no launch time
 
@@ -109,6 +119,34 @@ function rasterize(geo, id, ids, width, height, projection) {
 
 function clampCell(value, max) {
   return Math.min(Math.max(value, 0), max);
+}
+
+function addIslandMarkers(features) {
+  for (const { properties, geometry } of features) {
+    for (const center of ISLAND_MARKERS[properties.name] || []) {
+      geometry.coordinates.push(geoCircle().center(center).radius(MARKER_RADIUS_DEGREES)().coordinates);
+    }
+  }
+}
+
+// Where the search bar points the camera, and how far it zooms: the main landmass,
+// so the USA means the lower 48. Marked countries are framed whole, to show every group.
+function focusPlace({ geometry, properties }) {
+  let shape = geometry;
+  if (geometry.type === "MultiPolygon" && !ISLAND_MARKERS[properties.name]) {
+    const polygons = geometry.coordinates.map((coordinates) => ({ type: "Polygon", coordinates }));
+    const areas = polygons.map(geoArea);
+    shape = polygons[areas.indexOf(Math.max(...areas))];
+  }
+  const [lon, lat] = geoCentroid(shape);
+  const [[west, south], [east, north]] = geoBounds(shape);
+  const lonSpan = ((east - west + 360) % 360) * Math.cos((lat * Math.PI) / 180);
+  const halfSpan = (Math.max(north - south, lonSpan) / 2) * (Math.PI / 180);
+  return {
+    lon: (lon * Math.PI) / 180,
+    lat: (lat * Math.PI) / 180,
+    zoom: Math.min(Math.max(FOCUS_FILL / Math.max(halfSpan, 1e-3), 1), FOCUS_MAX_ZOOM)
+  };
 }
 
 // A tiling 3D field made of many random waves. RGB holds its slope and A its height.
@@ -238,6 +276,7 @@ try {
   const world = await (await fetch(WORLD_URL)).json();
   const started = performance.now();
   const features = feature(world, world.objects.countries).features;
+  addIslandMarkers(features);
   const borders = mesh(world, world.objects.countries);
   const antarctica = features.find((f) => f.properties.name === "Antarctica");
 
@@ -257,7 +296,7 @@ try {
   self.postMessage(
     {
       type: "ids", ids, width: ID_WIDTH, height: idHeight, names: countries.map((c) => c.name),
-      depth, depthWidth: DEPTH_WIDTH, depthHeight: DEPTH_WIDTH / 2, ms: performance.now() - started
+      places: countries.map((c) => focusPlace(c.geo)), depth, depthWidth: DEPTH_WIDTH, depthHeight: DEPTH_WIDTH / 2, ms: performance.now() - started
     },
     [ids.buffer, depth.buffer]
   );

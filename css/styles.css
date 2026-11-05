@@ -60,7 +60,7 @@ html, body {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px 32px;
+  gap: 8px 20px;
   padding: 12px 20px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
@@ -83,6 +83,40 @@ h1 span { color: var(--ink); font-weight: 500; }
 .meta-block { display: flex; flex-direction: column; gap: 1px; }
 .meta-label { font-size: 11px; color: var(--ink-soft); }
 .meta-value { font-size: 13px; font-weight: 600; }
+
+/* ---------- Country search ---------- */
+.search { position: relative; flex: 1 1 180px; max-width: 280px; pointer-events: auto; }
+
+#search {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+#search::placeholder { color: var(--ink-soft); }
+#search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.search-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 9;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+.search-results[hidden] { display: none; }
+.search-results li { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.search-results li.active, .search-results [role=option]:hover { background: #fbe9f0; color: var(--accent); }
+.search-results .search-empty { color: var(--ink-soft); cursor: default; }
 
 /* Sits just under the top bar until the first country is shown. */
 .tap-hint {
@@ -270,6 +304,9 @@ h1 span { color: var(--ink); font-weight: 500; }
   h1 { font-size: 16px; }
   .hud-meta { gap: 4px 20px; }
   .hud-logo { height: 30px; }
+  .search { order: 3; flex: 1 1 100%; max-width: none; }
+  #search { height: 40px; font-size: 16px; } /* below 16px, iPhones zoom the page on focus */
+  .search-results li { padding: 10px; font-size: 15px; }
   .hint { display: none; }
   .legend-bar { width: 84px; }
   #controls { max-width: calc(100vw - 32px); bottom: 84px; }
