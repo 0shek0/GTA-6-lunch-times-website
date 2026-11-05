@@ -29,11 +29,13 @@ logo is simply left out.
 
 ## Publish
 
-The site is hosted on Vercel at <https://gta6-launch-globe.vercel.app>. Pushing to GitHub
-doesn't update it yet, so changes only go live when you run this from the project folder:
+The site is hosted on Vercel at <https://gta6-launch-globe.vercel.app> and connected to
+this GitHub repository, so every push to `main` goes live by itself:
 
 ```bash
-npx vercel@latest deploy --prod
+git add -A
+git commit -m "Describe the change"
+git push
 ```
 
 `.vercelignore` keeps this README and `.claude` off the site.
