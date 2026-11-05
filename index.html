@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GTA VI Launch Globe</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="modulepreload" href="js/globe.js" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- Loaded without blocking first paint; the system font shows until it arrives. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+</head>
+<body>
+  <div id="app">
+    <div id="map-wrap">
+      <canvas id="map" role="img" aria-label="3D globe coloured by when GTA VI unlocks in each country"></canvas>
+      <div id="tooltip" class="tooltip" hidden></div>
+      <div id="status">Loading countries…</div>
+    </div>
+
+    <header id="hud">
+      <div class="hud-brand">
+        <img class="hud-logo" src="assets/gta6-logo.svg" alt="GTA VI logo" onerror="this.hidden = true" />
+        <h1>GTA VI <span>launch globe</span></h1>
+      </div>
+      <div class="hud-meta">
+        <div class="meta-block">
+          <span class="meta-label">Launches at local midnight</span>
+          <span class="meta-value" id="release-date"></span>
+        </div>
+        <div class="meta-block">
+          <span class="meta-label">First to play</span>
+          <span class="meta-value" id="reference-country"></span>
+        </div>
+        <div class="meta-block">
+          <span class="meta-label" id="your-gap-label"></span>
+          <span class="meta-value" id="your-gap"></span>
+        </div>
+      </div>
+    </header>
+
+    <details id="board">
+      <summary>Global launch times</summary>
+      <div class="board-panel">
+        <div class="board-scroll">
+          <table>
+            <thead>
+              <tr><th scope="col">Zone</th><th scope="col">Your time</th><th scope="col">Behind</th></tr>
+            </thead>
+            <tbody id="board-rows"></tbody>
+          </table>
+        </div>
+        <p class="board-note">Each zone unlocks at 00:00 on its own clock.</p>
+      </div>
+    </details>
+
+    <footer id="controls">
+      <button id="btn-reset" class="ctrl" type="button">Reset view</button>
+      <div class="legend">
+        <span class="legend-label">First</span>
+        <span class="legend-bar"></span>
+        <span class="legend-label">20h+ later</span>
+      </div>
+      <span class="hint">Drag to spin · Scroll or pinch to zoom · Hover a country</span>
+    </footer>
+  </div>
+
+  <script src="js/timezones.js"></script>
+  <script type="module" src="js/globe-main.js"></script>
+</body>
+</html>

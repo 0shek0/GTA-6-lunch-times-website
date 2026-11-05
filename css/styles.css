@@ -1,0 +1,238 @@
+:root {
+  --ink: #33202e;
+  --ink-soft: #7f6a77;
+  --accent: #c2326f;
+  --line: rgba(51, 32, 46, 0.1);
+  --panel: rgba(255, 255, 255, 0.95); /* no backdrop blur: it is costly over a moving canvas */
+  --shadow: 0 6px 24px rgba(90, 50, 70, 0.12);
+  font-synthesis: none;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  color: var(--ink);
+  background: #fa94a8;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app { position: fixed; inset: 0; }
+
+/* ---------- Globe ---------- */
+#map-wrap {
+  position: absolute;
+  inset: 0;
+  /* Matches the shader's sky, so nothing flashes before the first frame. */
+  background: linear-gradient(180deg, #7373db 0%, #c27ad1 28%, #fa94a8 55%, #ffbd8c 78%, #ffe0a8 100%);
+}
+
+#map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+#map.dragging { cursor: grabbing; }
+
+#status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #fff;
+  pointer-events: none;
+}
+#status[hidden] { display: none; }
+
+/* ---------- Top bar ---------- */
+#hud {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 32px;
+  padding: 12px 20px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  pointer-events: none;
+}
+
+h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--accent);
+}
+h1 span { color: var(--ink); font-weight: 500; }
+
+.hud-brand { display: flex; align-items: center; gap: 10px; }
+.hud-meta { display: flex; flex-wrap: wrap; gap: 6px 28px; }
+.hud-logo { display: block; height: 36px; width: auto; max-width: 120px; object-fit: contain; }
+.hud-logo[hidden] { display: none; }
+.meta-block { display: flex; flex-direction: column; gap: 1px; }
+.meta-label { font-size: 11px; color: var(--ink-soft); }
+.meta-value { font-size: 13px; font-weight: 600; }
+
+/* ---------- Tooltip ---------- */
+.tooltip {
+  position: absolute;
+  top: 0; left: 0;
+  z-index: 8;
+  width: max-content;
+  min-width: 220px;
+  max-width: min(340px, calc(100vw - 20px));
+  padding: 12px 14px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+  will-change: transform;
+}
+.tooltip[hidden] { display: none; }
+
+.tt-name { margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.tt-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 3px 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.tt-row strong { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tt-head { margin-top: 8px; font-size: 11px; }
+.tt-head strong { color: var(--ink-soft); font-weight: 400; }
+.tt-gap {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* ---------- Global launch times: a button that opens a floating panel ---------- */
+#board {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  z-index: 6;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+#board summary {
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#board summary:hover { color: var(--accent); }
+#board summary:focus-visible, .ctrl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.board-panel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: 372px;
+  max-width: calc(100vw - 32px);
+  padding-top: 12px;
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transform-origin: bottom right;
+  animation: board-in 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+#board.closing .board-panel { animation: board-out 0.2s ease-in forwards; }
+
+@keyframes board-in {
+  from { opacity: 0; transform: translateX(28px) scale(0.98); }
+}
+@keyframes board-out {
+  to { opacity: 0; transform: translateX(28px) scale(0.98); }
+}
+
+.board-scroll { max-height: calc(100vh - 190px); overflow-y: auto; }
+
+#board table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+#board th {
+  padding: 0 8px 6px;
+  font-size: 11px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--ink-soft);
+}
+#board td { padding: 4px 8px; white-space: nowrap; color: var(--ink-soft); }
+#board th:first-child, #board td:first-child { padding-left: 14px; }
+#board th:last-child, #board td:last-child { padding-right: 14px; text-align: right; }
+#board td:nth-child(2) { color: var(--ink); }
+#board td strong { color: var(--ink); font-weight: 600; margin-right: 2px; }
+#board tr:first-child td:last-child { color: var(--accent); font-weight: 600; }
+
+.board-note { margin: 0; padding: 8px 14px 12px; font-size: 11px; color: var(--ink-soft); }
+
+/* ---------- Controls ---------- */
+#controls {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  max-width: calc(100vw - 420px);
+  padding: 8px 14px 8px 8px;
+  background: var(--panel);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+
+.ctrl {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ctrl:hover { border-color: var(--accent); color: var(--accent); }
+
+.legend { display: flex; align-items: center; gap: 8px; }
+.legend-label { font-size: 11px; color: var(--ink-soft); }
+.legend-bar { width: 110px; height: 6px; border-radius: 3px; }
+.hint { font-size: 11px; color: var(--ink-soft); }
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 759px) {
+  #hud { padding: 10px 16px; }
+  h1 { font-size: 16px; }
+  .hud-meta { gap: 4px 20px; }
+  .hud-logo { height: 30px; }
+  .hint { display: none; }
+  .legend-bar { width: 84px; }
+  #controls { max-width: calc(100vw - 32px); bottom: 66px; }
+  #board { left: 16px; width: auto; }
+  #board th, #board td { padding-left: 4px; padding-right: 4px; }
+  .board-panel { left: 0; width: auto; }
+  .board-scroll { max-height: 48vh; }
+}
